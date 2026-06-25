@@ -21,7 +21,7 @@ tftp > [=======>file>--------] > devices
 
 # Parallel.IOS
 
-A Python tool with a graphical user interface (GUI) developed to automate the copying and verification of IOS images (or other files) from a TFTP server to the flash memory of multiple Cisco devices. This script optimizes time and reduces manual work by performing simultaneous copies to various devices.
+Parallel.IOS is a Python tool with a graphical interface focused on orchestrating and automating the large-scale file copy and verification cycle for Cisco IOS and NX-OS devices. The application abstracts away the CLI layer, letting the network analyst manage simultaneous TFTP transfers through a configurable multithreading mechanism. The result is a firmware update operation that is safer, more predictable, and dramatically faster to execute.
 
 ---
 
@@ -49,6 +49,10 @@ It automates the tedium and performs simultaneous uploads to multiple Cisco devi
 3. **Integrity check (MD5 hash):** It checks if the file arrived intact or if it became a jumble of useless bits along the way.
 
 4. **Graphical Interface:** Because sometimes we just want to click a pretty little button instead of fighting with the terminal.
+
+5. **Check Version:** A dedicated button that queries the running IOS/NX-OS version on every device in parallel, with no need to connect to each one manually — handy for a quick survey before (or independently of) any copy.
+
+6. **Check Free Space:** A dedicated button that checks free flash/bootflash space on every device before deciding to copy anything — great for a quick fleet inventory ahead of a maintenance window.
 
 ## Compatibility
 
