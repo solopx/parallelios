@@ -21,7 +21,7 @@ tftp > [=======>file>--------] > devices
 
 # Parallel.IOS
 
-Parallel.IOS is a Python tool with a graphical interface focused on orchestrating and automating the large-scale file copy and verification cycle for Cisco IOS and NX-OS devices. The application abstracts away the CLI layer, letting the network analyst manage simultaneous TFTP transfers through a configurable multithreading mechanism. The result is a firmware update operation that is safer, more predictable, and dramatically faster to execute.
+Parallel.IOS is a Python tool with a graphical interface focused on orchestrating and automating the file copy and verification cycle for Cisco IOS and NX-OS devices. The application abstracts away the CLI layer, letting the network analyst manage simultaneous TFTP transfers through a configurable multithreading mechanism. The result is a firmware update operation that is safer, more predictable, and dramatically faster to execute.
 
 ---
 
@@ -42,7 +42,7 @@ It automates the tedium and performs simultaneous uploads to multiple Cisco devi
 
 ## What does it do? (besides saving your time):
 
-1. **Real Multitasking:** It attacks multiple devices at the same time. While TFTP struggles to make all the copies, you can pretend that you're reading the documentation (in reality you're doomscrooling on Instagram).
+1. **Multitasking:** The application processes multiple devices at the same time. While TFTP struggles to make all the copies, you can pretend that you're reading the documentation (in reality you're doomscrooling on Instagram).
 
 2. **Available space check:** Is it going to fit or not? Is there free space or not? It doesn't matter! You enter the file size, the script checks it for you, if there isn't enough space it warns you and doesn't start the copy.
 
@@ -50,15 +50,13 @@ It automates the tedium and performs simultaneous uploads to multiple Cisco devi
 
 4. **Graphical Interface:** Because sometimes we just want to click a pretty little button instead of fighting with the terminal.
 
-5. **Check Version:** A dedicated button that queries the running IOS/NX-OS version on every device in parallel, with no need to connect to each one manually — handy for a quick survey before (or independently of) any copy.
+5. **Check Version:** Queries the running IOS/NX-OS version on the devices, in case you forgot.
 
-6. **Check Free Space:** A dedicated button that checks free flash/bootflash space on every device before deciding to copy anything — great for a quick fleet inventory ahead of a maintenance window.
+6. **Check Free Space:** Connects to the devices and checks the available flash/bootflash space on them.
 
 ## Compatibility
 
-This script is compatible with Cisco **IOS/IOS-XE** and **NX-OS** (Nexus) devices. Just select the corresponding module (**Cisco IOS** or **Cisco NX-OS**) in the **Module** field of the "Advanced Config" section in the GUI before starting the transfer.
-
-**Important!** You cannot mix IOS and NX-OS devices in the same run — every IP entered must match the type selected in the module. If a device of the wrong type is detected, the transfer to it will fail with an error telling you to switch modules, and the process will continue normally for the remaining devices. Other network operating systems (such as Junos, Arista EOS, etc.) are still **NOT** supported.
+This script is compatible with Cisco **IOS/IOS-XE** and **NX-OS** (Nexus) devices. Just select the corresponding module in the **Module** field of the "Advanced Config" section before starting the transfer. Other network operating systems (such as Junos, Arista EOS, etc.) are still **NOT** supported.
 
 ## Screenshots
 
@@ -123,9 +121,9 @@ python src/main.py
 
 * **Enable Pass:** Check this box if the devices require an enable password and enter it. `Note: This option is automatically disabled when selecting the "Cisco NX-OS" module, since NX-OS doesn't use enable mode.`
 
-* **Module:** Select the destination device type: **Cisco IOS** (default) or **Cisco NX-OS**.
+* **Module:** Select the destination device type: **Cisco IOS** or **Cisco NX-OS**.
 
-* **Devices:** A list of IP addresses of the destination devices, separated by commas (e.g., `192.168.1.1, 192.168.1.2, 192.168.1.3`). 
+* **Devices:** A list of IP addresses of the destination devices, separated by commas or one per line.
 
 5. **Start Copy(ies):** Click on the green magical **Start Transfer** button.
 

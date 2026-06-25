@@ -23,7 +23,7 @@ tftp > [=======>file>--------] > devices
 
 ### [Read this in english](README.en.md)
 
-Parallel.IOS é uma ferramenta desenvolvida em Python com interface gráfica voltada para a orquestração e automação do ciclo de cópia e verificação de arquivos em larga escala para dispositivos Cisco IOS e NX-OS. A aplicação abstrai a camada de CLI, permitindo que o analista gerencie transferências simultâneas via TFTP através de um mecanismo de multithreading configurável. O resultado é uma operação de atualização de firmware mais segura, previsível e com tempo de execução drasticamente reduzido.
+Parallel.IOS é uma ferramenta desenvolvida em Python com interface gráfica voltada para a orquestração e automação do ciclo de cópia e verificação de arquivos para dispositivos Cisco IOS e NX-OS. A aplicação abstrai a camada de CLI, permitindo que o analista gerencie transferências simultâneas via TFTP através de um mecanismo de multithreading configurável. O resultado é uma operação de atualização de firmware mais segura, previsível e com tempo de execução drasticamente reduzido.
 
 ---
 
@@ -44,18 +44,16 @@ Ele automatiza o tédio e faz o upload simultâneo para múltiplos dispositivos 
 
 ## O que ele faz? (além de salvar seu tempo):
 
-1.	**Multitarefa Real:** Ele ataca vários dispositivos ao mesmo tempo. Enquanto o TFTP sofre fazendo todas as cópias, você finge que está lendo a documentação (na verdade você está vendo reels no Instagram).
+1.	**Multitarefa:** A aplicação processa vários dispositivos ao mesmo tempo. Enquanto o TFTP sofre fazendo todas as cópias, você finge que está lendo a documentação (na verdade você está vendo reels no Instagram).
 2.	**Verificação de espaço disponível:** Cabe ou não cabe? Tem espaço livre ou não? Não importa! Você informa o tamanho do arquivo, o script verifica pra você, se não tiver ele te avisa e não copia o arquivo para o dispositivo sem espaço.
 3.	**Verificação de Integridade(hash MD5):** Ele checa se o arquivo chegou inteiro ou se virou um amontoado de bits inúteis no meio do caminho.
 4.	**Interface Gráfica:** Porque as vezes a gente só quer clicar em um botãozinho bonito ao invés de brigar com o terminal.
-5.	**Check Version:** Botão dedicado pra consultar a versão de IOS/NX-OS rodando em todos os dispositivos em paralelo, sem precisar conectar manualmente em cada um — útil pra um levantamento rápido antes (ou independente) de qualquer cópia.
-6.	**Check Free Space:** Botão dedicado pra checar o espaço livre na flash/bootflash de cada dispositivo antes de decidir copiar qualquer coisa — ótimo pra um inventário rápido do parque antes de uma janela de manutenção.
+5.	**Check Version:** Consulta a versão de IOS/NX-OS rodando nos dispositivos, caso você tenha esquecido.
+6.	**Check Free Space:** Acessa os dispositivos e verifica o espaço disponível na flash/bootflash dos mesmos.
 
 ## Compatibilidade
 
-Este script é compatível com dispositivos Cisco **IOS/IOS-XE** e **NX-OS** (Nexus). Basta selecionar o módulo correspondente (**Cisco IOS** ou **Cisco NX-OS**) no campo **Module** da seção "Advanced Config" da interface antes de iniciar a transferência.
-
-**Importante!** Não é possível misturar dispositivos IOS e NX-OS na mesma execução — todos os IPs informados devem ser do mesmo tipo selecionado no módulo. Caso um dispositivo do tipo errado seja detectado, a transferência para ele falhará com um erro indicando para trocar o módulo, e o processo seguirá normalmente para os demais. Outros sistemas operacionais de rede (como Junos, Arista EOS, etc.) ainda **NÃO** são suportados.
+Este script é compatível com dispositivos Cisco **IOS/IOS-XE** e **NX-OS** (Nexus). Basta selecionar o módulo correspondente no campo **Module** da seção "Advanced Config" antes de iniciar a transferência. Outros sistemas operacionais de rede (como Junos, Arista EOS, etc.) ainda **NÃO** são suportados.
 
 ## Screenshots
 
@@ -109,8 +107,8 @@ Para utilizar este script, você precisará:
     * **Username:** Seu nome de usuário para autenticação nos dispositivos.
     * **Password:** Sua senha de autenticação nos dispositivos.
     * **Enable Pass:** Marque esta checkbox caso os dispositivos necessitem de senha de enable e informe a mesma. `Obs.: Esta opção é desabilitada automaticamente ao selecionar o módulo "Cisco NX-OS", já que o NX-OS não utiliza enable mode.`
-    * **Module:** Selecione o tipo de dispositivo de destino: **Cisco IOS** (padrão) ou **Cisco NX-OS**.
-    * **Devices:** Uma lista de endereços IP dos dispositivos de destino, separados por vírgula (ex: `192.168.1.1, 192.168.1.2, 192.168.1.3`).
+    * **Module:** Selecione o tipo de dispositivo de destino: **Cisco IOS** ou **Cisco NX-OS**.
+    * **Devices:** Uma lista de endereços IP dos dispositivos de destino, separados por vírgula ou por linha.
 
 
 5.  **Iniciar Cópia(s):** Clique no botãozinho bonito "**Start Transfer**".
@@ -119,7 +117,7 @@ Para utilizar este script, você precisará:
 
 ## Notas: ##
 
-#### MD5: ####
+#### Hash MD5: ####
 
 Você pode obter o hash MD5 do arquivo a ser copiado a partir de fontes confiáveis como: sites oficiais ou utilizando a linha de comando.
 
