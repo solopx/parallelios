@@ -17,6 +17,7 @@ COLORS = {
     "btn_start":          "#008000",
     "btn_start_disabled": "#004D00",
     "btn_stop":           "#800000",
+    "btn_check":          "#000080",
 }
 
 FONT =          ("Ubuntu", 10)
@@ -243,12 +244,21 @@ def build_gui():
     frm_auth = ttk.LabelFrame(row_mid, text="Device Authentication", padding=10)
     frm_auth.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
 
-    ttk.Label(frm_auth, text="User:", style="Muted.TLabel").pack(anchor="w")
-    entry_user = tk.Entry(frm_auth)
+    row_user_pass = tk.Frame(frm_auth)
+    row_user_pass.pack(fill="x")
+    row_user_pass.columnconfigure(0, weight=1)
+    row_user_pass.columnconfigure(1, weight=1)
+
+    col_user = tk.Frame(row_user_pass)
+    col_user.grid(row=0, column=0, sticky="ew", padx=(0, 5))
+    ttk.Label(col_user, text="User:", style="Muted.TLabel").pack(anchor="w")
+    entry_user = tk.Entry(col_user)
     entry_user.pack(fill="x", pady=2)
 
-    ttk.Label(frm_auth, text="Pass:", style="Muted.TLabel").pack(anchor="w")
-    entry_pass = tk.Entry(frm_auth, show="*")
+    col_pass = tk.Frame(row_user_pass)
+    col_pass.grid(row=0, column=1, sticky="ew", padx=(5, 0))
+    ttk.Label(col_pass, text="Pass:", style="Muted.TLabel").pack(anchor="w")
+    entry_pass = tk.Entry(col_pass, show="*")
     entry_pass.pack(fill="x", pady=2)
 
     enable_var = tk.BooleanVar()
@@ -265,7 +275,7 @@ def build_gui():
         frm_auth, text="Use Enable Password?",
         variable=enable_var, command=toggle_enable,
     )
-    chk_enable.pack(anchor="w", pady=(5, 0))
+    chk_enable.pack(anchor="w", pady=(2, 0))
 
     ttk.Label(frm_auth, text="Enable Pass:", style="Muted.TLabel").pack(anchor="w")
     entry_enable_pass.pack(fill="x", pady=2)
@@ -280,17 +290,26 @@ def build_gui():
                                 values=["Cisco IOS", "Cisco NX-OS"], font=FONT_MONO)
     module_combo.pack(fill="x", pady=2)
 
-    ttk.Label(frm_adv, text="Max Workers (Threads):", style="Muted.TLabel").pack(anchor="w", pady=(10, 0))
-    entry_workers = tk.Entry(frm_adv)
+    row_workers_timeout = tk.Frame(frm_adv)
+    row_workers_timeout.pack(fill="x", pady=(25, 0))
+    row_workers_timeout.columnconfigure(0, weight=1)
+    row_workers_timeout.columnconfigure(1, weight=1)
+
+    col_workers = tk.Frame(row_workers_timeout)
+    col_workers.grid(row=0, column=0, sticky="ew", padx=(0, 5))
+    ttk.Label(col_workers, text="Max Workers (Threads):", style="Muted.TLabel").pack(anchor="w")
+    entry_workers = tk.Entry(col_workers)
     entry_workers.insert(0, "5")
     entry_workers.pack(fill="x", pady=2)
-    ttk.Label(frm_adv, text="* Simultaneous Transfers", style="Hint.TLabel").pack(anchor="w")
+    ttk.Label(col_workers, text="* Simultaneous Transfers", style="Hint.TLabel").pack(anchor="w")
 
-    ttk.Label(frm_adv, text="Transfer Timeout (min):", style="Muted.TLabel").pack(anchor="w", pady=(10, 0))
-    entry_timeout = tk.Entry(frm_adv)
+    col_timeout = tk.Frame(row_workers_timeout)
+    col_timeout.grid(row=0, column=1, sticky="ew", padx=(5, 0))
+    ttk.Label(col_timeout, text="Transfer Timeout (min):", style="Muted.TLabel").pack(anchor="w")
+    entry_timeout = tk.Entry(col_timeout)
     entry_timeout.insert(0, "30")
     entry_timeout.pack(fill="x", pady=2)
-    ttk.Label(frm_adv, text="*Max transfer time per device", style="Hint.TLabel").pack(anchor="w")
+    ttk.Label(col_timeout, text="*Max transfer time per device", style="Hint.TLabel").pack(anchor="w")
 
     def on_module_change(*_):
         if module_var.get() == "Cisco NX-OS":
@@ -309,8 +328,8 @@ def build_gui():
     frm_dev = ttk.LabelFrame(main_container, text="Devices", padding=10)
     frm_dev.pack(fill="x", pady=5)
 
-    ttk.Label(frm_dev, text="IP addresses (comma separated):", style="Muted.TLabel").pack(anchor="w")
-    entry_ips = tk.Text(frm_dev, height=3)
+    ttk.Label(frm_dev, text="IP addresses (comma separated or one per line):", style="Muted.TLabel").pack(anchor="w")
+    entry_ips = tk.Text(frm_dev, height=5)
     entry_ips.pack(fill="x", pady=(2, 0))
     ttk.Label(frm_dev, text="* e.g.: 192.168.1.1, 10.0.0.1, 172.16.0.1", style="Hint.TLabel").pack(anchor="w")
 
@@ -320,15 +339,29 @@ def build_gui():
     btn_frame = tk.Frame(main_container)
     btn_frame.pack(pady=8)
 
+    btn_check_versions = tk.Button(
+        btn_frame, text="Check IOS Version",
+        bg=COLORS["btn_check"], fg="white", font=FONT_BOLD,
+        width=22, relief="raised", borderwidth=2, cursor="hand2",
+    )
+    btn_check_versions.pack(side="left", padx=5)
+
+    btn_check_free_space = tk.Button(
+        btn_frame, text="Check Free Space",
+        bg=COLORS["btn_check"], fg="white", font=FONT_BOLD,
+        width=22, relief="raised", borderwidth=2, cursor="hand2",
+    )
+    btn_check_free_space.pack(side="left", padx=5)
+
     btn_start = tk.Button(
-        btn_frame, text="▶ Start Transfer",
+        btn_frame, text="Start Transfer",
         bg=COLORS["btn_start"], fg="white", font=FONT_BOLD,
         width=22, relief="raised", borderwidth=2, cursor="hand2",
     )
     btn_start.pack(side="left", padx=5)
 
     btn_stop = tk.Button(
-        btn_frame, text="⏹ Stop / Abort",
+        btn_frame, text="Stop / Abort",
         bg=COLORS["btn_stop"], fg="white", font=FONT_BOLD,
         width=22, state="disabled", relief="raised", borderwidth=2, cursor="hand2",
     )
@@ -350,8 +383,16 @@ def build_gui():
     output_box.tag_config("warning", foreground="#f1fa8c",            font=FONT_MONO_B)
     output_box.tag_config("device",  foreground="#2196f3",            font=FONT_MONO_B)
     output_box.tag_config("header",  foreground="#CCCCCC",            font=FONT_MONO_B)
+    output_box.tag_config("sel", background="#44475a", foreground="#f8f8f2")
+    output_box.tag_raise("sel")
     output_box.pack(fill="both", expand=True)
-    output_box.bind("<Key>", lambda e: "break")
+
+    def _block_edit(event):
+        if event.state & 0x4 and event.keysym.lower() in ("c", "insert", "a"):
+            return
+        return "break"
+
+    output_box.bind("<Key>", _block_edit)
     output_box.configure(insertwidth=0)
 
     # ==================================================================
@@ -403,6 +444,8 @@ def build_gui():
         "entry_ips":            entry_ips,
         "btn_start":            btn_start,
         "btn_stop":             btn_stop,
+        "btn_check_versions":   btn_check_versions,
+        "btn_check_free_space": btn_check_free_space,
         "output_box":           output_box,
         "lock_inputs":          lock_inputs,
         "unlock_inputs":        unlock_inputs,

@@ -2,6 +2,7 @@ from engine_core import (
     VendorAdapter,
     process_single_device as _process_single_device,
     transfer_and_verify_all as _transfer_and_verify_all,
+    check_free_space_all as _check_free_space_all,
 )
 
 FILESYSTEM = "bootflash:"
@@ -100,4 +101,27 @@ def transfer_and_verify_all(
         on_complete,
         max_workers,
         transfer_timeout,
+    )
+
+
+def check_free_space_all(
+    devices,
+    username,
+    password,
+    enable_secret,
+    use_enable,
+    log_callback,
+    on_complete,
+    max_workers,
+):
+    _check_free_space_all(
+        NXOS_ADAPTER,
+        devices,
+        username,
+        password,
+        enable_secret,
+        use_enable,
+        log_callback,
+        on_complete,
+        max_workers,
     )

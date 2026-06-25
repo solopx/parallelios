@@ -41,7 +41,7 @@ netmiko_logger.addHandler(file_handler)
 
 def validate_ips(ip_string, multiple=False):
     if multiple:
-        raw_list = [ip.strip() for ip in ip_string.split(",") if ip.strip()]
+        raw_list = [ip.strip() for ip in re.split(r"[,\n]", ip_string) if ip.strip()]
         valid_ips = []
         invalid_ips = []
 
@@ -319,7 +319,7 @@ def process_single_device(
     finally:
         with connections_lock:
             active_connections.pop(ip, None)
-            results_queue.put((display_id, outcome, failure_reason))
+            results_queue.put((ip, display_id, outcome, failure_reason))
 
 # ==============================================================================
 # Parallel transfer orchestration
@@ -370,9 +370,295 @@ def transfer_and_verify_all(
 
     details = []
     while not results_queue.empty():
-        display_id, outcome, failure_reason = results_queue.get()
-        details.append((display_id, outcome, failure_reason))
+        ip, display_id, outcome, failure_reason = results_queue.get()
+        details.append((ip, display_id, outcome, failure_reason))
         if outcome != "failed":
+            success_count += 1
+
+    on_complete(success_count, total, details)
+
+# ==============================================================================
+# Version check — minimal, read-only, no enable mode needed for either vendor.
+# Connects with device_type="cisco_ios" unconditionally: IOS and NX-OS share
+# practically identical session_preparation() (terminal width/disable_paging/
+# set_base_prompt), so a single "show version" works against both without
+# needing to detect the vendor before connecting.
+# ==============================================================================
+
+VERSION_REGEX = re.compile(r"[Vv]ersion[:\s]+(\d[\w.()]*)")
+
+
+def check_version_single_device(
+    ip,
+    username,
+    password,
+    log_callback,
+    results_queue,
+):
+    if stop_event.is_set():
+        results_queue.put((ip, "failed", "Interrupted by user"))
+        return
+
+    outcome = "failed"
+    result_value = "Unknown error"
+    display_id = ip
+
+    def log(msg, tag="info"):
+        formatted_log = f"[{display_id}] {msg}"
+        if tag == "error":
+            netmiko_logger.error(formatted_log)
+        else:
+            netmiko_logger.info(formatted_log)
+        log_callback(display_id, msg, tag)
+
+    try:
+        conn = ConnectHandler(
+            device_type="cisco_ios",
+            host=ip,
+            username=username,
+            password=password,
+            global_delay_factor=1,
+            conn_timeout=10,
+            auth_timeout=10,
+            banner_timeout=15,
+            timeout=15,
+        )
+        with connections_lock:
+            active_connections[ip] = conn
+
+        full_prompt = conn.find_prompt()
+        display_id = full_prompt.replace("#", "").replace(">", "").strip()
+
+        output = conn.send_command_timing("show version", read_timeout=10)
+        match = VERSION_REGEX.search(output)
+        if not match:
+            raise Exception(f"Could not extract version from output: {output.strip()[:100]!r}")
+
+        outcome = "success"
+        result_value = match.group(1)
+        log(f"{display_id} = {result_value}", "success")
+
+        conn.disconnect()
+
+    except NetmikoTimeoutException as e:
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        first_line = str(e).splitlines()[0]
+        result_value = first_line
+        log(f"{timestamp} - ERROR {first_line}", "error")
+
+    except NetmikoAuthenticationException:
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        result_value = f"Authentication failed for {ip}"
+        log(f"{timestamp} - ERROR Authentication failed for {ip}", "error")
+
+    except Exception as e:
+        with connections_lock:
+            conn_to_close = active_connections.get(ip)
+        if conn_to_close:
+            try:
+                conn_to_close.disconnect()
+            except Exception:
+                pass
+
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        if stop_event.is_set():
+            msg = f"{timestamp} - INTERRUPTED"
+            result_value = "Interrupted by user"
+        else:
+            msg = f"{timestamp} - ERROR {str(e)}"
+            result_value = str(e)
+        log(msg, "error")
+
+    finally:
+        with connections_lock:
+            active_connections.pop(ip, None)
+            results_queue.put((ip, display_id, outcome, result_value))
+
+
+def check_versions_all(
+    devices,
+    username,
+    password,
+    log_callback,
+    on_complete,
+    max_workers,
+):
+    stop_event.clear()
+    total = len(devices)
+    results_queue = queue.Queue()
+
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = [
+            executor.submit(
+                check_version_single_device,
+                ip,
+                username,
+                password,
+                log_callback,
+                results_queue,
+            )
+            for ip in devices
+        ]
+        for future in futures:
+            future.result()
+
+    details = []
+    success_count = 0
+    while not results_queue.empty():
+        ip, display_id, outcome, value = results_queue.get()
+        details.append((ip, display_id, outcome, value))
+        if outcome == "success":
+            success_count += 1
+
+    on_complete(success_count, total, details)
+
+# ==============================================================================
+# Free space check — read-only, per-vendor filesystem (adapter.filesystem).
+# ==============================================================================
+
+def check_free_space_single_device(
+    adapter,
+    ip,
+    username,
+    password,
+    enable_secret,
+    use_enable,
+    log_callback,
+    results_queue,
+):
+    if stop_event.is_set():
+        results_queue.put((ip, ip, "failed", "Interrupted by user"))
+        return
+
+    outcome = "failed"
+    result_value = "Unknown error"
+    display_id = ip
+
+    def log(msg, tag="info"):
+        formatted_log = f"[{display_id}] {msg}"
+        if tag == "error":
+            netmiko_logger.error(formatted_log)
+        else:
+            netmiko_logger.info(formatted_log)
+        log_callback(display_id, msg, tag)
+
+    try:
+        device = {
+            "device_type": adapter.device_type,
+            "host": ip,
+            "username": username,
+            "password": password,
+            "global_delay_factor": 1,
+            "conn_timeout": 10,
+            "auth_timeout": 10,
+            "banner_timeout": 15,
+            "timeout": 15,
+        }
+        if adapter.supports_enable:
+            device["secret"] = enable_secret if enable_secret else None
+
+        conn = ConnectHandler(**device)
+        with connections_lock:
+            active_connections[ip] = conn
+
+        show_ver = conn.send_command_timing("show version", read_timeout=10)
+        adapter.validate_os(show_ver, ip, log)
+
+        adapter.handle_enable(conn, use_enable, enable_secret, log)
+
+        full_prompt = conn.find_prompt()
+        display_id = full_prompt.replace("#", "").replace(">", "").strip()
+
+        output = conn.send_command_timing(f"dir {adapter.filesystem}", read_timeout=15)
+
+        free_match = re.search(r"(\d+)\s+bytes\s+free", output)
+        total_match = re.search(r"(\d+)\s+bytes\s+total", output)
+        if not free_match or not total_match:
+            raise Exception(f"Could not determine free space from output: {output.strip()[:100]!r}")
+
+        free_mb = int(free_match.group(1)) / (1024 * 1024)
+        total_mb = int(total_match.group(1)) / (1024 * 1024)
+
+        outcome = "success"
+        result_value = f"{free_mb:.1f} MB free / {total_mb:.1f} MB total"
+        log(f"{display_id} = {result_value}", "success")
+
+        conn.disconnect()
+
+    except NetmikoTimeoutException as e:
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        first_line = str(e).splitlines()[0]
+        result_value = first_line
+        log(f"{timestamp} - ERROR {first_line}", "error")
+
+    except NetmikoAuthenticationException:
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        result_value = f"Authentication failed for {ip}"
+        log(f"{timestamp} - ERROR Authentication failed for {ip}", "error")
+
+    except Exception as e:
+        with connections_lock:
+            conn_to_close = active_connections.get(ip)
+        if conn_to_close:
+            try:
+                conn_to_close.disconnect()
+            except Exception:
+                pass
+
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        if stop_event.is_set():
+            msg = f"{timestamp} - INTERRUPTED"
+            result_value = "Interrupted by user"
+        else:
+            msg = f"{timestamp} - ERROR {str(e)}"
+            result_value = str(e)
+        log(msg, "error")
+
+    finally:
+        with connections_lock:
+            active_connections.pop(ip, None)
+            results_queue.put((ip, display_id, outcome, result_value))
+
+
+def check_free_space_all(
+    adapter,
+    devices,
+    username,
+    password,
+    enable_secret,
+    use_enable,
+    log_callback,
+    on_complete,
+    max_workers,
+):
+    stop_event.clear()
+    total = len(devices)
+    results_queue = queue.Queue()
+
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = [
+            executor.submit(
+                check_free_space_single_device,
+                adapter,
+                ip,
+                username,
+                password,
+                enable_secret,
+                use_enable,
+                log_callback,
+                results_queue,
+            )
+            for ip in devices
+        ]
+        for future in futures:
+            future.result()
+
+    details = []
+    success_count = 0
+    while not results_queue.empty():
+        ip, display_id, outcome, value = results_queue.get()
+        details.append((ip, display_id, outcome, value))
+        if outcome == "success":
             success_count += 1
 
     on_complete(success_count, total, details)
