@@ -24,12 +24,12 @@ connections_lock = threading.Lock()
 # ==============================================================================
 
 netmiko_logger = logging.getLogger("netmiko")
-netmiko_logger.setLevel(logging.DEBUG)
+netmiko_logger.setLevel(logging.INFO)
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG_PATH = os.path.join(PROJECT_ROOT, "copy-tftp-flash.log")
 file_handler = logging.FileHandler(LOG_PATH, encoding="UTF-8")
-file_handler.setLevel(logging.DEBUG)
+file_handler.setLevel(logging.INFO)
 
 formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 file_handler.setFormatter(formatter)

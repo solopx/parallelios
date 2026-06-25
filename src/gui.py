@@ -274,8 +274,9 @@ def build_gui():
     chk_enable = tk.Checkbutton(
         frm_auth, text="Use Enable Password?",
         variable=enable_var, command=toggle_enable,
+        padx=0, borderwidth=0, highlightthickness=0,
     )
-    chk_enable.pack(anchor="w", pady=(2, 0))
+    chk_enable.pack(anchor="w", pady=(6, 0))
 
     ttk.Label(frm_auth, text="Enable Pass:", style="Muted.TLabel").pack(anchor="w")
     entry_enable_pass.pack(fill="x", pady=2)
@@ -309,7 +310,7 @@ def build_gui():
     entry_timeout = tk.Entry(col_timeout)
     entry_timeout.insert(0, "30")
     entry_timeout.pack(fill="x", pady=2)
-    ttk.Label(col_timeout, text="*Max transfer time per device", style="Hint.TLabel").pack(anchor="w")
+    ttk.Label(col_timeout, text="* Max transfer time per device", style="Hint.TLabel").pack(anchor="w")
 
     def on_module_change(*_):
         if module_var.get() == "Cisco NX-OS":
