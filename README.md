@@ -48,7 +48,7 @@ Ele automatiza o tédio e faz o upload simultâneo para múltiplos dispositivos 
 2.	**Verificação de espaço disponível:** Cabe ou não cabe? Tem espaço livre ou não? Não importa! Você informa o tamanho do arquivo, o script verifica pra você, se não tiver ele te avisa e não copia o arquivo para o dispositivo sem espaço.
 3.	**Verificação de Integridade(hash MD5):** Ele checa se o arquivo chegou inteiro ou se virou um amontoado de bits inúteis no meio do caminho.
 4.	**Interface Gráfica:** Porque as vezes a gente só quer clicar em um botãozinho bonito ao invés de brigar com o terminal.
-5.	**Check Version:** Consulta a versão de IOS/NX-OS rodando nos dispositivos, caso você tenha esquecido.
+5.	**Check IOS Version:** Consulta a versão de IOS/NX-OS rodando nos dispositivos, caso você tenha esquecido.
 6.	**Check Free Space:** Acessa os dispositivos e verifica o espaço disponível na flash/bootflash dos mesmos.
 
 ## Compatibilidade
