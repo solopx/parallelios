@@ -131,7 +131,8 @@ python src/main.py
 
 7. **Have your coffee** and enjoy the beautiful view of your office while you wait for the process to finish.
 
-## Notes: ##
+<details>
+<summary><h2 style="display: inline;">Notes</h2> (click to expand)</summary>
 
 ### MD5 hash: ###
 
@@ -156,17 +157,17 @@ Switch(config)# ip tftp blocksize <value>
 
 Valid values ​​are between 512 (default) and 8192.
 
-## Troubleshooting and Debug Logs
+#### Troubleshooting and Debug Logs ####
 
 The script generates a single log file, `copy-tftp-flash.log`, always at the project root — regardless of where the application is run from. This file contains low-level details of interactions with devices and is extremely useful for debugging.
 
-## Notes on `MAX_WORKERS` and `TIMEOUT_MAX` ##
+#### Notes on `MAX_WORKERS` and `TIMEOUT_MAX` ####
 
 The `MAX_WORKERS` field defines the maximum number of simultaneous copy operations. The default value is `5`. If you are processing a large number of devices and have a robust network infrastructure and a capable TFTP server, you can adjust this value to increase the number of simultaneous transfers and performance. Keep in mind, however, that a very high value can overload your resources.
 
 The `TRANSFER TIMEOUT` field defines the maximum time (in minutes) that the script will wait to transfer the file to each device.
 
-## File Structure
+#### File Structure ####
 
 This application is currently divided into the following main files:
 
@@ -179,6 +180,8 @@ This application is currently divided into the following main files:
 * `ios_engine.py` - Transfer engine specific to Cisco IOS/IOS-XE devices.
 
 * `nxos_engine.py` - Transfer engine specific to Cisco NX-OS devices.
+
+</details>
 
 ## Future
 

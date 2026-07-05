@@ -115,7 +115,8 @@ Para utilizar este script, você precisará:
 6.  **Output Log:** O log de saída na parte inferior da janela mostrará o status de cada dispositivo em tempo real.
 7.  **Tome seu café** e aprecie a bela paisagem de seu escritório enquanto aguarda o fim de todo o processo.
 
-## Notas: ##
+<details>
+<summary><h2 style="display: inline;">Notas</h2> (clique para expandir)</summary>
 
 #### Hash MD5: ####
 
@@ -140,18 +141,17 @@ Switch(config)# ip tftp blocksize <valor>
 
 Os valores válidos são entre 512(padrão) a 8192.
 
-
-## Troubleshooting e Logs de Debug
+#### Troubleshooting e Logs de Debug ####
 
 O script gera um arquivo de log, `copy-tftp-flash.log`, na raiz do projeto. Este arquivo contém detalhes de baixo nível das interações com os dispositivos e é extremamente útil para depuração.
 
-## Observações sobre `MAX_WORKERS` e `TIMEOUT_MAX`
+#### Observações sobre `MAX_WORKERS` e `TIMEOUT_MAX` ####
 
 O campo `MAX_WORKERS` define o número máximo de operações de cópia simultâneas. O valor padrão é `5`. Se você estiver processando um grande número de dispositivos e tiver uma infraestrutura de rede robusta e um servidor TFTP capaz, você pode ajustar este valor para aumentar o número de transferências simultâneas e o desempenho. Tenha em mente que, no entanto, um valor muito alto pode sobrecarregar seus recursos.
 
 Já o campo `TRANSFER TIMEOUT` define o tempo máximo(em minutos) que o script irá aguardar para trasnferir o arquivo selecionado para cada dispositivo.
 
-## Estrutura de Arquivos
+#### Estrutura de Arquivos ####
 
 Esta aplicação atualmente está dividida nos seguintes arquivos principais:
 
@@ -164,6 +164,8 @@ Esta aplicação atualmente está dividida nos seguintes arquivos principais:
 * `ios_engine.py` - Motor de transferência específico para dispositivos Cisco IOS/IOS-XE.
 
 * `nxos_engine.py` - Motor de transferência específico para dispositivos Cisco NX-OS.
+
+</details>
 
 ## Futuro
 

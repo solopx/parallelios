@@ -8,6 +8,8 @@ __pycache__/
 # Ambientes
 venv/
 .env
+plans/
+tests/
 
 # Old versions
 old_versions/
@@ -18,7 +20,3 @@ old_versions/
 
 # Logs
 *.log
-
-plans/
-
-tests/
