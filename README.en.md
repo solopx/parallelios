@@ -62,7 +62,10 @@ This script is compatible with Cisco **IOS/IOS-XE** and **NX-OS** (Nexus) device
 
 <img src="/assets/screenshot-00.png" alt="Screenshot 1" width="85%">
 
-<img src="/assets/screenshot-01.png" alt="Screenshot 1" width="85%"><br>
+<img src="/assets/screenshot-01.png" alt="Screenshot 1" width="85%">
+
+<img src="/assets/screenshot-02.png" alt="Screenshot 1" width="85%">
+<br>
 
 *Did you like the colors? Cool, right? Retro fashion is back in a big way.
 

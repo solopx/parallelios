@@ -59,7 +59,11 @@ Este script é compatível com dispositivos Cisco **IOS/IOS-XE** e **NX-OS** (Ne
 
 <img src="/assets/screenshot-00.png" alt="Screenshot 1" width="85%">
 
-<img src="/assets/screenshot-01.png" alt="Screenshot 1" width="85%"><br>
+<img src="/assets/screenshot-01.png" alt="Screenshot 1" width="85%">
+
+<img src="/assets/screenshot-02.png" alt="Screenshot 1" width="85%">
+
+<br>
 
 *Gostou das cores? Retrô está na moda de novo!*
 
