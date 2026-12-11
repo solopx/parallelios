@@ -495,7 +495,7 @@ def process_single_device(
         if md5_matches(res_final, md5_hash):
             outcome, reason = "copied", "Copied and MD5 verified"
             log("Copy complete and MD5 verified successfully!", "success")
-            log(f"Transfer completed at {_timestamp()}", "success")
+            log(f"{_timestamp()} - Finished TFTP transfer for '{display_id}'", "success")
         else:
             expected_hash = md5_hash.strip().lower()
             device_hash = extract_md5(res_final) or "not computed"
