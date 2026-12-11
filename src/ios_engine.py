@@ -5,13 +5,11 @@ from engine_core import (
     VendorAdapter,
     process_single_device as _process_single_device,
     transfer_and_verify_all as _transfer_and_verify_all,
-    check_free_space_all as _check_free_space_all,
 )
 
 
 def _validate_os(show_ver, ip, log):
     if "NX-OS" in show_ver:
-        log(f"Device '{ip}' is a NX-OS device. Select 'Cisco NX-OS' module in the UI.", "error")
         raise Exception("NX-OS device detected — switch to NX-OS module")
 
 
@@ -21,23 +19,19 @@ def _handle_enable(conn, use_enable, enable_secret, log):
             try:
                 conn.enable()
             except (ValueError, ReadTimeout):
-                log("Error: Enable password is incorrect.", "error")
-                raise Exception("Enable password incorrect")
+                raise Exception("Enable password is incorrect")
         else:
-            log("Error: Please provide the enable password", "error")
-            raise Exception("Enable pass missing")
+            raise Exception("Enable password is missing")
     else:
         if not conn.check_enable_mode():
             try:
                 conn.write_channel("enable\n")
                 time.sleep(1)
                 output = conn.read_channel()
-                if "Password" in output:
-                    log("Error: The switch requires an enable password, but the option is unchecked.", "error")
-                    raise Exception("Insufficient privileges (enable password required)")
             except Exception:
-                log("Error: Could not obtain write privileges (#).", "error")
-                raise Exception("Privileged access denied")
+                raise Exception("Privileged access denied — could not obtain write privileges (#)")
+            if "Password" in output:
+                raise Exception("The device requires an enable password, but 'Use Enable Password?' is unchecked")
 
 
 def _handle_copy_prompts(conn, output):
@@ -51,6 +45,7 @@ IOS_ADAPTER = VendorAdapter(
     device_type="cisco_ios",
     filesystem="flash:",
     supports_enable=True,
+    is_platform=lambda show_ver: "NX-OS" not in show_ver,
     auth_error_suffix="check username/password/enable secret.",
     validate_os=_validate_os,
     verify_cmd=lambda filename: f"verify /md5 flash:/{filename}",
@@ -121,27 +116,4 @@ def transfer_and_verify_all(
         on_complete,
         max_workers,
         transfer_timeout,
-    )
-
-
-def check_free_space_all(
-    devices,
-    username,
-    password,
-    enable_secret,
-    use_enable,
-    log_callback,
-    on_complete,
-    max_workers,
-):
-    _check_free_space_all(
-        IOS_ADAPTER,
-        devices,
-        username,
-        password,
-        enable_secret,
-        use_enable,
-        log_callback,
-        on_complete,
-        max_workers,
     )

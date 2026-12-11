@@ -1,2 +1,4 @@
 pytest>=9.1.0
-netmiko>=4.7.0
+netmiko>=4.8.0
+paramiko>=4.0.0,<5
+cryptography>=50.0.0

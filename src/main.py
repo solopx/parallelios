@@ -1,4 +1,5 @@
 import ipaddress
+import math
 import os
 import threading
 import tkinter as tk
@@ -12,9 +13,32 @@ from engine_core import (
     stop_event,
     active_connections,
     check_versions_all,
+    check_free_space_all,
+    is_valid_md5,
+    setup_logging,
 )
 
+ADAPTERS = (nxos_engine.NXOS_ADAPTER, ios_engine.IOS_ADAPTER)
+
+
+def read_file_size(size_raw):
+    if not size_raw:
+        return True, None
+    try:
+        mb = float(size_raw)
+        if not math.isfinite(mb):
+            raise ValueError
+    except ValueError:
+        messagebox.showerror("Error", "Invalid file size. Please enter a value in MB.")
+        return False, None
+    if mb <= 0:
+        messagebox.showerror("Error", "File size must be greater than zero.")
+        return False, None
+    return True, int(mb * 1024 * 1024)
+
+
 def main():
+    setup_logging()
     w = build_gui()
 
     root              = w["root"]
@@ -81,84 +105,88 @@ def main():
             w["unlock_inputs"]()
         root.after(0, _update)
 
+    def _finish_operation():
+        if not output_box.tag_ranges("sel"):
+            output_box.see(tk.END)
+        btn_start.config(state="normal", bg=COLORS["btn_start"])
+        btn_check_versions.config(state="normal")
+        btn_check_free_space.config(state="normal")
+        btn_stop.config(state="disabled", bg=COLORS["btn_stop"])
+        w["unlock_inputs"]()
+
+    def _emit_check_summary(banner, success_count, total):
+        summary_tag = "success" if success_count == total else "error"
+        output_box.insert(tk.END, f"\n--- {banner} ---\n", "header")
+        output_box.insert(
+            tk.END,
+            f"Sucess: {success_count} | Error: {total - success_count}\n",
+            summary_tag,
+        )
+
+    def _emit_check_table(title, details, value_headers, success_columns):
+        if not details:
+            return
+        ordered = sorted(details, key=lambda d: ipaddress.ip_address(d[0]))
+        ip_width = max(max(len(d[0]) for d in ordered), len("Device IP"))
+        host_width = max(max(len(d[1]) for d in ordered), len("Hostname"))
+
+        rows = []
+        for ip, display_id, outcome, value in ordered:
+            if outcome == "success":
+                columns, tag = success_columns(value)
+                rows.append(("[OK]  ", ip, display_id, columns, tag))
+            else:
+                rows.append(("[Fail]", ip, display_id, [str(value)], "error"))
+
+        widths = [len(h) for h in value_headers]
+        for stat, _, _, columns, _ in rows:
+            if stat == "[OK]  ":
+                widths = [max(wd, len(c)) for wd, c in zip(widths, columns)]
+
+        def join_columns(columns):
+            padded = [c.ljust(wd) for c, wd in zip(columns, widths)]
+            return "   ".join(padded).rstrip()
+
+        output_box.insert(tk.END, f"\n{title}\n", "header")
+        header = (
+            "  " + "Stat".ljust(6) + " " * 4
+            + "Device IP".ljust(ip_width) + " " * 5
+            + "Hostname".ljust(host_width) + " " * 4
+            + join_columns(value_headers)
+        )
+        output_box.insert(tk.END, header + "\n", "header")
+        for stat, ip, display_id, columns, tag in rows:
+            line = f"  {stat} - [{ip.ljust(ip_width)}] - [{display_id.ljust(host_width)}]   "
+            line += join_columns(columns) if stat == "[OK]  " else columns[0]
+            output_box.insert(tk.END, line + "\n", tag)
+
     def on_check_versions_complete(success_count, total, details):
         def _update():
-            summary_tag = "success" if success_count == total else "error"
-            output_box.insert(tk.END, "\n--- Version Check Completed ---\n", "header")
-            output_box.insert(
-                tk.END,
-                f"Sucess: {success_count} | Error: {total - success_count}\n",
-                summary_tag,
+            _emit_check_summary("Version Check Completed", success_count, total)
+            _emit_check_table(
+                "Current Running Versions:",
+                details,
+                ["Version", "Model", "Image"],
+                lambda v: ([v["version"], v["model"], v["image"]], "success"),
             )
-
-            if details:
-                ordered = sorted(details, key=lambda d: ipaddress.ip_address(d[0]))
-                ip_width = max(max(len(d[0]) for d in ordered), len("Device IP"))
-                host_width = max(max(len(d[1]) for d in ordered), len("Hostname"))
-
-                output_box.insert(tk.END, "\nCurrent Running Versions:\n", "header")
-                header = (
-                    "  " + "Stat".ljust(6) + " " * 4
-                    + "Device IP".ljust(ip_width) + " " * 5
-                    + "Hostname".ljust(host_width) + " " * 4
-                    + "Version\n"
-                )
-                output_box.insert(tk.END, header, "header")
-                for ip, display_id, outcome, value in ordered:
-                    if outcome == "success":
-                        stat, tag = "[OK]  ", "success"
-                    else:
-                        stat, tag = "[Fail]", "error"
-                    line = f"  {stat} - [{ip.ljust(ip_width)}] - [{display_id.ljust(host_width)}]   {value}\n"
-                    output_box.insert(tk.END, line, tag)
-
-            if not output_box.tag_ranges("sel"):
-                output_box.see(tk.END)
-            btn_start.config(state="normal", bg=COLORS["btn_start"])
-            btn_check_versions.config(state="normal")
-            btn_check_free_space.config(state="normal")
-            btn_stop.config(state="disabled", bg=COLORS["btn_stop"])
-            w["unlock_inputs"]()
+            _finish_operation()
         root.after(0, _update)
 
     def on_check_free_space_complete(success_count, total, details):
+        def _free_space_columns(v):
+            fits = {None: "-", True: "YES", False: "NO"}[v["fits"]]
+            tag = "error" if v["fits"] is False else "success"
+            return [f"{v['free_mb']:.1f} / {v['total_mb']:.1f} MB", v["filesystem"], fits], tag
+
         def _update():
-            summary_tag = "success" if success_count == total else "error"
-            output_box.insert(tk.END, "\n--- Free Space Check Completed ---\n", "header")
-            output_box.insert(
-                tk.END,
-                f"Sucess: {success_count} | Error: {total - success_count}\n",
-                summary_tag,
+            _emit_check_summary("Free Space Check Completed", success_count, total)
+            _emit_check_table(
+                "Current Free Space:",
+                details,
+                ["Free / Total", "Filesystem", "File Fits"],
+                _free_space_columns,
             )
-
-            if details:
-                ordered = sorted(details, key=lambda d: ipaddress.ip_address(d[0]))
-                ip_width = max(max(len(d[0]) for d in ordered), len("Device IP"))
-                host_width = max(max(len(d[1]) for d in ordered), len("Hostname"))
-
-                output_box.insert(tk.END, "\nCurrent Free Space:\n", "header")
-                header = (
-                    "  " + "Stat".ljust(6) + " " * 4
-                    + "Device IP".ljust(ip_width) + " " * 5
-                    + "Hostname".ljust(host_width) + " " * 4
-                    + "Free / Total\n"
-                )
-                output_box.insert(tk.END, header, "header")
-                for ip, display_id, outcome, value in ordered:
-                    if outcome == "success":
-                        stat, tag = "[OK]  ", "success"
-                    else:
-                        stat, tag = "[Fail]", "error"
-                    line = f"  {stat} - [{ip.ljust(ip_width)}] - [{display_id.ljust(host_width)}]   {value}\n"
-                    output_box.insert(tk.END, line, tag)
-
-            if not output_box.tag_ranges("sel"):
-                output_box.see(tk.END)
-            btn_start.config(state="normal", bg=COLORS["btn_start"])
-            btn_check_versions.config(state="normal")
-            btn_check_free_space.config(state="normal")
-            btn_stop.config(state="disabled", bg=COLORS["btn_stop"])
-            w["unlock_inputs"]()
+            _finish_operation()
         root.after(0, _update)
 
     def check_versions():
@@ -243,23 +271,27 @@ def main():
             messagebox.showerror("Error", "Max Workers must be a whole number between 1 and 99.")
             return
 
+        size_ok, file_size = read_file_size(w["entry_file_size"].get().strip())
+        if not size_ok:
+            return
+
         btn_start.config(state="disabled", bg=COLORS["btn_start_disabled"])
         btn_check_versions.config(state="disabled")
         btn_check_free_space.config(state="disabled")
         btn_stop.config(state="normal", bg=COLORS["btn_stop"])
         w["lock_inputs"]()
         output_box.delete("1.0", tk.END)
-        module = w["module_var"].get()
-        engine = nxos_engine if module == "Cisco NX-OS" else ios_engine
 
         threading.Thread(
-            target=engine.check_free_space_all,
+            target=check_free_space_all,
             args=(
+                ADAPTERS,
                 devices,
                 username,
                 password,
                 w["entry_enable_pass"].get() if w["enable_var"].get() else None,
                 w["enable_var"].get(),
+                file_size,
                 log_callback,
                 on_check_free_space_complete,
                 max_workers,
@@ -279,6 +311,14 @@ def main():
             messagebox.showerror("Error", "Please fill all required fields!")
             return
 
+        if not is_valid_md5(md5):
+            messagebox.showerror(
+                "MD5 Error",
+                f"The MD5 hash '{md5}' is invalid!\n\n"
+                "It must have exactly 32 hexadecimal characters (0-9, a-f).",
+            )
+            return
+
         if not validate_ips(tftp, multiple=False):
             messagebox.showerror("IP Error", f"The TFTP Server IP '{tftp}' is invalid!")
             return
@@ -296,18 +336,9 @@ def main():
             messagebox.showerror("Error", "No device IP addresses were provided!")
             return
 
-        # File size: convert MB to bytes, or None if empty
-        file_size = None
-        if size_raw:
-            try:
-                mb = float(size_raw)
-                if mb <= 0:
-                    messagebox.showerror("Error", "File size must be greater than zero.")
-                    return
-                file_size = int(mb * 1024 * 1024)
-            except ValueError:
-                messagebox.showerror("Error", "Invalid file size. Please enter a value in MB.")
-                return
+        size_ok, file_size = read_file_size(size_raw)
+        if not size_ok:
+            return
 
         # Max Workers and Transfer Timeout: must be integers between 1 and 99
         try:

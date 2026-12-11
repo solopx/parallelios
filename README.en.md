@@ -50,9 +50,9 @@ It automates the tedium and performs simultaneous uploads to multiple Cisco devi
 
 4. **Graphical Interface:** Because sometimes we just want to click a pretty little button instead of fighting with the terminal.
 
-5. **Check Version:** Queries the running IOS/NX-OS version on the devices, in case you forgot.
+5. **Check Version:** Queries the running IOS/NX-OS version on the devices, in case you forgot, along with the device model and the image file currently in use.
 
-6. **Check Free Space:** Connects to the devices and checks the available flash/bootflash space on them.
+6. **Check Free Space:** Connects to the devices and checks the available flash/bootflash space on them. The device type (IOS or NX-OS) is detected automatically, so mixed batches work regardless of the selected module. If the *File Size* field is filled in, the result also tells whether the file fits on each device.
 
 ## Compatibility
 
@@ -65,7 +65,6 @@ This script is compatible with Cisco **IOS/IOS-XE** and **NX-OS** (Nexus) device
 <img src="/assets/screenshot-01.png" alt="Screenshot 1" width="85%">
 
 <img src="/assets/screenshot-02.png" alt="Screenshot 1" width="85%">
-<br>
 
 *Did you like the colors? Cool, right? Retro fashion is back in a big way.
 
